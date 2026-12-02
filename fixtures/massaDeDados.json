@@ -1,0 +1,12 @@
+[
+  {"nome": "Ana Souza", "apelido": "ana", "searchTerm": "notebook", "minPrice": 50, "maxPrice": 5000},
+  {"nome": "Bruno Lima", "apelido": "bruno", "searchTerm": "smartphone", "minPrice": 50, "maxPrice": 6000},
+  {"nome": "Carla Mendes", "apelido": "carla", "searchTerm": "headphone", "minPrice": 100, "maxPrice": 3000},
+  {"nome": "Diego Rocha", "apelido": "diego", "searchTerm": "keyboard", "minPrice": 50, "maxPrice": 4000},
+  {"nome": "Elaine Castro", "apelido": "elaine", "searchTerm": "monitor", "minPrice": 200, "maxPrice": 5000},
+  {"nome": "Felipe Nunes", "apelido": "felipe", "searchTerm": "javascript", "minPrice": 50, "maxPrice": 6000},
+  {"nome": "Gabriela Alves", "apelido": "gabriela", "searchTerm": "cadeira", "minPrice": 100, "maxPrice": 5000},
+  {"nome": "Henrique Dias", "apelido": "henrique", "searchTerm": "camera", "minPrice": 50, "maxPrice": 2500},
+  {"nome": "Isabela Prado", "apelido": "isabela", "searchTerm": "smart tv", "minPrice": 300, "maxPrice": 6000},
+  {"nome": "João Ribeiro", "apelido": "joao", "searchTerm": "running", "minPrice": 50, "maxPrice": 5000}
+]
