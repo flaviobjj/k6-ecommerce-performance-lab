@@ -1,13 +1,40 @@
-# Testes de Performance com k6 — E-commerce Performance Lab API
+# ⚡ Testes de Performance com k6
 
-Trabalho de conclusão de disciplina — Desafio de Testes de Performance com k6.
+### 🛒 E-commerce Performance Lab API · PGATS
+
+🎓 Trabalho de conclusão de disciplina — Desafio de Testes de Performance com k6.
 Autor: Flavio Barbosa ([github.com/flaviobjj](https://github.com/flaviobjj))
 
 API testada: [tiagotaq/ecommerce_performance_lab_api](https://github.com/tiagotaq/ecommerce_performance_lab_api)
 
-**SLO:** latência p95 de até 400 ms. Como critério complementar, este projeto também adota menos de 1% de erros por endpoint.
+> 🎯 **SLO automatizado:** latência p95 de até **400 ms** e menos de **1% de erros por endpoint**.
+>
+> ⚠️ O enunciado menciona latência média de até 400 ms; os thresholds deste projeto usam p95. Os relatórios apresentam média e p95 separadamente.
 
-## Estrutura
+## 🧭 Navegação rápida
+
+- 🚀 [Visão geral](#visão-geral)
+- 📂 [Estrutura do projeto](#estrutura-do-projeto)
+- 🏁 [Como executar](#como-executar)
+- 📊 [Dashboard HTML](#relatório-html-web-dashboard)
+- ⚙️ [Variáveis de ambiente](#variáveis-de-ambiente)
+- ✅ [Conceitos da atividade](#onde-cada-conceito-foi-aplicado)
+- 📈 [Resultados](#resultados)
+- 🌟 [Bônus e diagnóstico](#bônus-endpoints-com-lentidão-e-erros-acima-do-esperado)
+
+## 🚀 Visão geral
+
+Este projeto avalia a API com três abordagens complementares:
+
+| Cenário | Modelo | Objetivo |
+|---|---|---|
+| `tests/test_modelo_fechado.js` | Usuários virtuais (VUs) | Jornada completa de compra |
+| `tests/test_modelo_aberto.js` | Taxa de chegada (throughput) | Busca e detalhe de produtos |
+| `tests/test_diagnostico.js` | Taxas progressivas por endpoint | Isolar lentidão e erros para o bônus |
+
+---
+
+## 📂 Estrutura do projeto
 
 ```
 ├── fixtures/
@@ -37,7 +64,7 @@ API testada: [tiagotaq/ecommerce_performance_lab_api](https://github.com/tiagota
 └── reports/                       # evidências das execuções
 ```
 
-## Como executar
+## 🏁 Como executar
 
 Pré-requisitos: Node.js 18 ou superior e [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (testado com a versão 1.3.0).
 
@@ -62,7 +89,7 @@ Rode um teste por vez. A API calcula sua lentidão e seus erros pelo total de re
 
 > **Código de saída 99 é esperado** no teste de modelo fechado (com os valores padrão) e no diagnóstico. Ele indica que thresholds do SLO foram violados por problemas da API, não falha do script.
 
-### Relatório HTML (Web Dashboard)
+### 📊 Relatório HTML (Web Dashboard)
 
 PowerShell:
 
@@ -76,7 +103,7 @@ Git Bash, Linux ou macOS:
 K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/modelo_fechado.html K6_WEB_DASHBOARD_PERIOD=2s k6 run tests/test_modelo_fechado.js
 ```
 
-### Variáveis de ambiente
+### ⚙️ Variáveis de ambiente
 
 Passadas com `-e NOME=valor`, por exemplo: `k6 run -e VUS=8 tests/test_modelo_fechado.js`.
 
@@ -93,7 +120,7 @@ Passadas com `-e NOME=valor`, por exemplo: `k6 run -e VUS=8 tests/test_modelo_fe
 | `NIVEIS` | `8,25,50,85,130` | níveis de req/s do diagnóstico |
 | `STEP_SECONDS` | `10` | duração de cada nível |
 
-## Onde cada conceito foi aplicado
+## ✅ Onde cada conceito foi aplicado
 
 | # | Conceito | Arquivo e trecho | Explicação |
 |---|---|---|---|
@@ -111,7 +138,7 @@ Passadas com `-e NOME=valor`, por exemplo: `k6 run -e VUS=8 tests/test_modelo_fe
 | 12 | **Modelo aberto** | `tests/test_modelo_aberto.js` → `executor: 'ramping-arrival-rate'`; `tests/test_diagnostico.js` → `constant-arrival-rate` | A carga é o throughput: iterações iniciam na taxa definida, independentemente do tempo de resposta. `dropped_iterations: count==0` garante que a taxa foi entregue. |
 | 13 | **Modularização** | pastas `helpers/requests/`, `helpers/flows/` e `helpers/` | Requisições, jornadas, configuração, dados e métricas ficam em módulos reutilizados pelos testes. |
 
-## Resultados
+## 📈 Resultados
 
 Execuções locais com os valores padrão, salvo quando indicado. Os números variam conforme a máquina.
 
@@ -122,15 +149,15 @@ Execuções locais com os valores padrão, salvo quando indicado. Os números va
 | Modelo aberto, 10 iterações/s | Aprovado: p95 da busca em 53 ms, sem erros. |
 | Modelo aberto, 40 iterações/s (`-e RATE=40`) | **Reprovado:** p95 da busca em 2 s. |
 
-## Bônus: endpoints com lentidão e erros acima do esperado
+## 🌟 Bônus: endpoints com lentidão e erros acima do esperado
 
-### Método
+### 🔬 Método
 
 `tests/test_diagnostico.js` testa um endpoint por vez, em cinco níveis de requisições por segundo, com intervalo entre eles. `GET /products/:id` serve de controle. A tabela é gravada em `reports/diagnostico.md`.
 
 No `criar_pedido`, cada iteração faz duas requisições (adicionar ao carrinho e criar o pedido). A carga alvo é o total das duas e a coluna de requisições conta apenas os pedidos.
 
-### Resultado
+### 📋 Resultado
 
 | Endpoint | Carga alvo | Requisições | p95 (ms) | Erros | SLO |
 |---|---|---|---|---|---|
@@ -160,7 +187,7 @@ No `criar_pedido`, cada iteração faz duas requisições (adicionar ao carrinho
 | criar_pedido | 85 req/s | 426 | 52 | 88.7% | VIOLADO |
 | criar_pedido | 130 req/s | 651 | 52 | 89.7% | VIOLADO |
 
-### Problemas encontrados (4 endpoints)
+### 🚨 Problemas encontrados (4 endpoints)
 
 | Endpoint | Problema | Comportamento observado |
 |---|---|---|
@@ -171,7 +198,7 @@ No `criar_pedido`, cada iteração faz duas requisições (adicionar ao carrinho
 
 O controle `GET /products/:id` ficou em torno de 1 ms e sem erros em todos os níveis.
 
-### Causa
+### 🧩 Causa simulada na API
 
 A análise do código da API confirma que o comportamento é simulado de propósito em `src/utils/performance.js`, com base nas requisições recebidas no último segundo (somando todos os endpoints):
 
@@ -181,3 +208,5 @@ A análise do código da API confirma que o comportamento é simulado de propós
 | `GET /search/products` | `abrupt-latency` | até 60 req/s: 50 ms; acima: 2.000 ms |
 | `GET /orders` | `gradual-errors` | chance de erro 503: 0% até 30 req/s; 15% até 60; 30% até 100; 80% acima |
 | `POST /orders` | `abrupt-errors` | chance de erro 503: 0% até 10 req/s; 90% acima |
+
+
