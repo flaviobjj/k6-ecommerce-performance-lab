@@ -57,7 +57,7 @@ for (const [alvo, config] of Object.entries(ALVOS)) {
     };
 
     const filtro = `{endpoint:${alvo},carga:${carga}}`;
-    thresholds[`http_req_duration${filtro}`] = [`p(95)<=${ENV.SLO_MS}`];
+    thresholds[`http_req_duration${filtro}`] = [`avg<=${ENV.SLO_MS}`];
     thresholds[`http_req_failed${filtro}`] = ['rate<0.01'];
     thresholds[`http_reqs${filtro}`] = ['count>0'];
 

@@ -1,174 +1,183 @@
-<div align="center">
+# Testes de Performance com k6 — E-commerce Performance Lab API
 
-# ⚡ Testes de Performance com k6
+Trabalho de conclusão de disciplina — Desafio de Testes de Performance com k6.
+Autor: Flavio Barbosa ([github.com/flaviobjj](https://github.com/flaviobjj))
 
-### E-commerce Performance Lab API
+API testada: [tiagotaq/ecommerce_performance_lab_api](https://github.com/tiagotaq/ecommerce_performance_lab_api)
 
-![k6](https://img.shields.io/badge/k6-7D64FF?style=for-the-badge&logo=k6&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-18+-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![SLO](https://img.shields.io/badge/SLO-p95%20%E2%89%A4%20400ms-blue?style=for-the-badge)
+**SLO:** latência p95 de até 400 ms. Como critério complementar, este projeto também adota menos de 1% de erros por endpoint.
 
-Trabalho de conclusão da disciplina de Testes de Performance · PGATS
-
-👤 **[Flavio Barbosa](https://github.com/flaviobjj)**
-
-</div>
-
-<br>
-
-## 📌 Sobre o projeto
-
-Testei a [E-commerce Performance Lab API](https://github.com/tiagotaq/ecommerce_performance_lab_api) com k6 para ver até onde ela aguenta dentro do SLO da disciplina.
-
-| Critério | Meta |
-|---|---|
-| ⏱️ Latência | p95 de até **400 ms** |
-| ❌ Erros | menos de **1%** por endpoint |
-| 🛠️ Ferramenta | k6 (testado na 1.3.0 e na 2.4.0) |
-
-**Resumo:** a API vai bem com pouca carga, mas com 20 usuários o `POST /orders` falha em mais de 70% das chamadas e a busca passa de 2 segundos a partir de 85 req/s.
-
-<br>
-
-## 🚀 Como rodar
-
-Precisa de **Node.js 18+**, **Git** e **k6** (no Windows: `winget install k6 --source winget`).
-
-**1. Suba a API**, em um terminal:
+## Estrutura
 
 ```
+├── fixtures/
+│   └── massaDeDados.json          # massa de dados externa
+├── helpers/
+│   ├── requests/                  # uma função por chamada da API, com seus checks
+│   │   ├── auth.js
+│   │   ├── products.js
+│   │   ├── cart.js
+│   │   └── orders.js
+│   ├── flows/                     # jornadas de negócio
+│   │   ├── setup.js
+│   │   ├── compra.js
+│   │   └── catalogo.js
+│   ├── env.js                     # variáveis de ambiente
+│   ├── http.js                    # cliente HTTP, headers e tags
+│   ├── dados.js                   # geração de dados únicos
+│   ├── massa.js                   # SharedArray
+│   ├── metrics.js                 # métricas customizadas
+│   ├── stages.js                  # ramp-up, platô e ramp-down
+│   ├── thresholds.js              # SLO por endpoint
+│   └── relatorio.js               # tabela do diagnóstico
+├── tests/
+│   ├── test_modelo_fechado.js     # jornada de compra, carga por VUs
+│   ├── test_modelo_aberto.js      # busca no catálogo, carga por throughput
+│   └── test_diagnostico.js        # níveis de carga por endpoint (bônus)
+└── reports/                       # evidências das execuções
+```
+
+## Como executar
+
+Pré-requisitos: Node.js 18 ou superior e [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (testado com a versão 1.3.0).
+
+**1. Suba a API** (em um terminal):
+
+```bash
 git clone https://github.com/tiagotaq/ecommerce_performance_lab_api.git
 cd ecommerce_performance_lab_api
 npm install
 npm start
 ```
 
-Ela fica em `http://localhost:3000`. Deixe esse terminal aberto.
+**2. Rode os testes** (em outro terminal, na raiz deste projeto):
 
-**2. Rode os testes**, em outro terminal, na pasta deste projeto:
-
-```
+```bash
 k6 run tests/test_modelo_fechado.js
 k6 run tests/test_modelo_aberto.js
-k6 run tests/test_diagnostico.js
+k6 run tests/test_diagnostico.js     # cerca de 6 minutos
 ```
 
-> 💡 **Rode um teste por vez e reinicie a API entre eles.** Ela guarda tudo em memória e calcula lentidão e erros pelas requisições do último segundo, então um teste atrapalha o seguinte.
+Rode um teste por vez. A API calcula sua lentidão e seus erros pelo total de requisições recebidas no último segundo, então execuções simultâneas se influenciam. Os dados ficam em memória; para voltar ao estado inicial, reinicie a API.
 
-> ⚠️ **Código de saída 99 é esperado** no modelo fechado e no diagnóstico. Eles reprovam porque a API viola o SLO, o script não está quebrado. Com `-e VUS=8` o modelo fechado passa.
+> **Código de saída 99 é esperado** no teste de modelo fechado (com os valores padrão) e no diagnóstico. Ele indica que thresholds do SLO foram violados por problemas da API, não falha do script.
 
-<br>
+### Relatório HTML (Web Dashboard)
 
-## 📁 Estrutura
+PowerShell:
 
-```
-├── fixtures/
-│   └── massaDeDados.json       dados de teste (arquivo externo)
-├── helpers/
-│   ├── requests/               uma função por chamada da API
-│   ├── flows/                  setup, jornada de compra e busca
-│   └── env, http, dados, massa, metrics, stages, thresholds
-├── tests/
-│   ├── test_modelo_fechado.js
-│   ├── test_modelo_aberto.js
-│   └── test_diagnostico.js
-└── reports/                    relatórios das execuções
+```powershell
+$env:K6_WEB_DASHBOARD="true"; $env:K6_WEB_DASHBOARD_EXPORT="reports/modelo_fechado.html"; $env:K6_WEB_DASHBOARD_PERIOD="2s"; k6 run tests/test_modelo_fechado.js
 ```
 
-<br>
+Git Bash, Linux ou macOS:
 
-## 🧪 Os testes
-
-| Teste | Carga | O que faz | Duração |
-|---|---|---|---|
-| `test_modelo_fechado.js` | Por usuários (até 20 VUs) | Jornada completa de compra | ~50 s |
-| `test_modelo_aberto.js` | Por throughput (10 iterações/s) | Busca e detalhe de produto | ~50 s |
-| `test_diagnostico.js` | Níveis fixos de 8 a 130 req/s | Mede cada endpoint isolado (bônus) | ~6 min |
-
-<br>
-
-## ✅ Onde cada conceito foi aplicado
-
-| # | Conceito | Onde | Como foi aplicado |
-|---|---|---|---|
-| 1 | Rampup e rampdown | [`helpers/stages.js`](helpers/stages.js) | `estagios()` sobe até o alvo, segura o platô e desce a zero |
-| 2 | Think time | [`helpers/flows/compra.js`](helpers/flows/compra.js) | `pensar()` faz um `sleep` aleatório de 1 a 3 s entre as ações |
-| 3 | Checks | [`helpers/requests/`](helpers/requests) | cada request confere status e conteúdo (token, lista, id) |
-| 4 | Thresholds | [`helpers/thresholds.js`](helpers/thresholds.js) | p95 ≤ 400 ms e erros < 1% por endpoint, usando a tag `endpoint` |
-| 5 | Dados únicos | [`helpers/dados.js`](helpers/dados.js) | e-mail, categoria e produtos com timestamp, id do VU, contador e número aleatório |
-| 6 | Reuso de dados | [`helpers/http.js`](helpers/http.js) e [`flows/compra.js`](helpers/flows/compra.js) | token do login no `Authorization`; ids de produto e pedido vindos da resposta anterior |
-| 7 | Variáveis de ambiente | [`helpers/env.js`](helpers/env.js) | `__ENV` com valor padrão, como em `-e VUS=8` |
-| 8 | SharedArray | [`helpers/massa.js`](helpers/massa.js) | lê `fixtures/massaDeDados.json` uma vez para todos os VUs |
-| 9 | Função setup | `setup()` e [`flows/setup.js`](helpers/flows/setup.js) | confere a API, loga como admin e cria categoria e produtos |
-| 10 | Métricas customizadas | [`helpers/metrics.js`](helpers/metrics.js) | `pedidos_criados`, `sucesso_pedido`, `duracao_checkout` e `erros_servidor` |
-| 11 | Modelo fechado | [`test_modelo_fechado.js`](tests/test_modelo_fechado.js) | executor `ramping-vus`, carga em usuários virtuais |
-| 12 | Modelo aberto | [`test_modelo_aberto.js`](tests/test_modelo_aberto.js) e [`test_diagnostico.js`](tests/test_diagnostico.js) | `ramping-arrival-rate` e `constant-arrival-rate`, carga em req/s |
-| 13 | Modularização | [`helpers/requests/`](helpers/requests) e [`helpers/flows/`](helpers/flows) | requests e jornadas separadas, os testes só montam o cenário |
-
-No modelo aberto não uso `sleep`, porque o ritmo vem da taxa de chegada. O threshold `dropped_iterations: count==0` confirma que a taxa foi cumprida.
-
-<br>
-
-## 📊 Resultados
-
-| Teste | Resultado |
-|---|---|
-| Modelo fechado, 20 VUs | ❌ Reprovou: 72,11% de erro em `POST /orders` |
-| Modelo fechado, 8 VUs | ✅ Passou em tudo |
-| Modelo aberto, 10 iterações/s | ✅ Passou, p95 da busca em 79 ms |
-
-Com 20 VUs só o `POST /orders` falha (27,88% dos pedidos criados) e todas as latências ficam dentro do SLO. Com 8 VUs o mesmo script passa, então o problema está na API. Os números mudam um pouco a cada execução, porque a falha da API é sorteada, e os relatórios em `reports/` são de uma execução específica.
-
-<br>
-
-## 🔎 Bônus: endpoints com problema
-
-Achei **4 endpoints** fora do esperado. O `test_diagnostico.js` testa um por vez em cinco níveis de carga (8, 25, 50, 85 e 130 req/s). O `GET /products/:id` serve de comparação e ficou sempre abaixo de 5 ms e sem erros. A tabela completa está em [`reports/diagnostico.md`](reports/diagnostico.md).
-
-| Endpoint | Problema | O que observei |
-|---|---|---|
-| `GET /products` | 🐢 lentidão em degraus | 213 ms a 50 req/s, 813 ms a 85 e 2,5 s a 130 |
-| `GET /search/products` | 🐢 lentidão em salto | ~75 ms até 50 req/s e ~2 s a partir de 85 |
-| `GET /orders` | 💥 erros crescentes | 0% até 25 req/s, 15% a 50, 27% a 85 e 75% a 130 |
-| `POST /orders` | 💥 erros em salto | 0% a 8 req/s e de 87% a 91% a partir de 25 |
-
-**Por quê?** Lendo o código da API (`src/utils/performance.js`), o comportamento é simulado de propósito e depende de quantas requisições chegam por segundo, somando todos os endpoints:
-
-| Endpoint | Regra na API |
-|---|---|
-| `GET /products` | atraso de 50 ms que sobe para 200, 800 e 2.500 ms acima de 30, 60 e 100 req/s |
-| `GET /search/products` | 50 ms, e 2.000 ms acima de 60 req/s |
-| `GET /orders` | erro 503 em 15%, 30% e 80% das chamadas acima de 30, 60 e 100 req/s |
-| `POST /orders` | erro 503 em 90% das chamadas acima de 10 req/s |
-
-<br>
-
-## 📄 Relatórios
-
-Em [`reports/`](reports) estão o `modelo_fechado.html` e o `modelo_aberto.html` (baixe e abra no navegador) e o `diagnostico.md`. Para gerar um relatório HTML no PowerShell:
-
-```
-$env:K6_WEB_DASHBOARD="true"
-$env:K6_WEB_DASHBOARD_EXPORT="reports/modelo_fechado.html"
-$env:K6_WEB_DASHBOARD_PERIOD="2s"
-k6 run tests/test_modelo_fechado.js
+```bash
+K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/modelo_fechado.html K6_WEB_DASHBOARD_PERIOD=2s k6 run tests/test_modelo_fechado.js
 ```
 
-<br>
+### Variáveis de ambiente
 
-## ⚙️ Variáveis de ambiente
-
-Todas são opcionais e passadas com `-e NOME=valor`.
+Passadas com `-e NOME=valor`, por exemplo: `k6 run -e VUS=8 tests/test_modelo_fechado.js`.
 
 | Variável | Padrão | Uso |
 |---|---|---|
 | `BASE_URL` | `http://localhost:3000` | endereço da API |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | usuário de demonstração da API | login no `setup` |
+| `USER_PASSWORD` | `senha123` | senha dos usuários criados |
 | `SLO_MS` | `400` | limite de latência |
-| `VUS` | `20` | usuários do modelo fechado |
-| `RATE` | `10` | iterações por segundo do modelo aberto |
-| `RAMP` | `10s` | duração do rampup e do rampdown |
+| `VUS` | `20` | usuários virtuais (modelo fechado) |
+| `RATE` | `10` | iterações por segundo (modelo aberto) |
+| `RAMP` | `10s` | duração do ramp-up e do ramp-down |
 | `DURATION` | `30s` | duração do platô |
-| `NIVEIS` | `8,25,50,85,130` | níveis do diagnóstico, em req/s |
-| `STEP_SECONDS` | `10` | duração de cada nível do diagnóstico |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_PASSWORD` | usuário de demonstração da API e `senha123` | credenciais |
+| `NIVEIS` | `8,25,50,85,130` | níveis de req/s do diagnóstico |
+| `STEP_SECONDS` | `10` | duração de cada nível |
+
+## Onde cada conceito foi aplicado
+
+| # | Conceito | Arquivo e trecho | Explicação |
+|---|---|---|---|
+| 1 | **Ramp-up e ramp-down (stages)** | `helpers/stages.js` → `estagios()`; usado em `options.scenarios` de `test_modelo_fechado.js` e `test_modelo_aberto.js` | Três estágios: sobe até o alvo, mantém o platô e desce até zero. No modelo fechado o alvo é em VUs; no aberto, em iterações por segundo. |
+| 2 | **Think Time (sleep)** | `helpers/flows/compra.js` → `pensar()` | Pausa aleatória de 1 a 3 segundos entre as ações do usuário. No modelo aberto não há `sleep`, pois o ritmo é definido pela taxa de chegada. |
+| 3 | **Checks** | `helpers/requests/*.js` → `check()` em `registrar`, `login`, `listarProdutos`, `criarPedido` e demais | Validam status HTTP e conteúdo da resposta (token, lista não vazia, id correto). O threshold `checks: rate>0.99` reprova o teste se muitos falharem. |
+| 4 | **Thresholds** | `helpers/thresholds.js` → `sloPorEndpoint()`; `options.thresholds` nos três testes | `p(95)<=400` ms e erros abaixo de 1% para cada endpoint, separados pela tag `endpoint`. |
+| 5 | **Geração dinâmica de dados únicos** | `helpers/dados.js` → `sufixoUnico()` e `novoUsuario()`; usado em `helpers/flows/setup.js` | E-mail de cadastro, nome de categoria e nome de produto combinam timestamp, id do VU, contador e número aleatório, evitando o erro 409 de e-mail repetido. |
+| 6 | **Reaproveitamento de dados de outra request** | `helpers/requests/auth.js` → `login()`; `helpers/flows/compra.js` e `catalogo.js` | O token do login vai no header `Authorization` (`helpers/http.js`). O id do produto listado ou buscado é usado no detalhe, os ids criados no `setup` vão para o carrinho e o id do pedido criado é usado em `consultarPedido`. |
+| 7 | **Variáveis de ambiente** | `helpers/env.js` → `__ENV` | URL, credenciais, SLO e parâmetros de carga configuráveis pela linha de comando, com valores padrão. |
+| 8 | **SharedArray (Data Driven Test)** | `helpers/massa.js` → `massaDados`; dados em `fixtures/massaDeDados.json` | O arquivo é lido uma vez e compartilhado entre os VUs. Cada linha fornece nome e apelido do usuário (`criarSessao`) e termo e faixa de preço da busca (`navegacaoCatalogo`). |
+| 9 | **Função setup** | `export function setup()` nos três testes; `helpers/flows/setup.js` → `prepararCatalogo()` e `verificarApi()` | Executa uma vez: verifica a API e, quando há compra, faz login como administrador e cria categoria e produtos com estoque alto. O diagnóstico também cria 200 sessões. |
+| 10 | **Métricas customizadas** | `helpers/metrics.js`; registradas em `helpers/flows/compra.js` e `helpers/http.js` | `pedidos_criados` (Counter), `sucesso_pedido` (Rate), `duracao_checkout` (Trend: carrinho + pedido) e `erros_servidor` (Counter de respostas 5xx). |
+| 11 | **Modelo fechado** | `tests/test_modelo_fechado.js` → `executor: 'ramping-vus'` | A carga é a quantidade de usuários virtuais; cada um só inicia nova iteração ao terminar a anterior. |
+| 12 | **Modelo aberto** | `tests/test_modelo_aberto.js` → `executor: 'ramping-arrival-rate'`; `tests/test_diagnostico.js` → `constant-arrival-rate` | A carga é o throughput: iterações iniciam na taxa definida, independentemente do tempo de resposta. `dropped_iterations: count==0` garante que a taxa foi entregue. |
+| 13 | **Modularização** | pastas `helpers/requests/`, `helpers/flows/` e `helpers/` | Requisições, jornadas, configuração, dados e métricas ficam em módulos reutilizados pelos testes. |
+
+## Resultados
+
+Execuções locais com os valores padrão, salvo quando indicado. Os números variam conforme a máquina.
+
+| Execução | Resultado |
+|---|---|
+| Modelo fechado, 20 VUs | **Reprovado:** `POST /orders` com 77,14% de erros; `sucesso_pedido` em 22,85%. Latências dentro do SLO. |
+| Modelo fechado, 8 VUs (`-e VUS=8`) | Aprovado: todos os thresholds atendidos, 35 pedidos criados. |
+| Modelo aberto, 10 iterações/s | Aprovado: p95 da busca em 53 ms, sem erros. |
+| Modelo aberto, 40 iterações/s (`-e RATE=40`) | **Reprovado:** p95 da busca em 2 s. |
+
+## Bônus: endpoints com lentidão e erros acima do esperado
+
+### Método
+
+`tests/test_diagnostico.js` testa um endpoint por vez, em cinco níveis de requisições por segundo, com intervalo entre eles. `GET /products/:id` serve de controle. A tabela é gravada em `reports/diagnostico.md`.
+
+No `criar_pedido`, cada iteração faz duas requisições (adicionar ao carrinho e criar o pedido). A carga alvo é o total das duas e a coluna de requisições conta apenas os pedidos.
+
+### Resultado
+
+| Endpoint | Carga alvo | Requisições | p95 (ms) | Erros | SLO |
+|---|---|---|---|---|---|
+| detalhe_produto | 8 req/s | 81 | 1 | 0.0% | OK |
+| detalhe_produto | 25 req/s | 250 | 1 | 0.0% | OK |
+| detalhe_produto | 50 req/s | 501 | 1 | 0.0% | OK |
+| detalhe_produto | 85 req/s | 850 | 1 | 0.0% | OK |
+| detalhe_produto | 130 req/s | 1301 | 1 | 0.0% | OK |
+| listar_produtos | 8 req/s | 81 | 51 | 0.0% | OK |
+| listar_produtos | 25 req/s | 251 | 52 | 0.0% | OK |
+| listar_produtos | 50 req/s | 501 | 202 | 0.0% | OK |
+| listar_produtos | 85 req/s | 850 | 801 | 0.0% | VIOLADO |
+| listar_produtos | 130 req/s | 1301 | 2501 | 0.0% | VIOLADO |
+| buscar_produtos | 8 req/s | 80 | 54 | 0.0% | OK |
+| buscar_produtos | 25 req/s | 251 | 53 | 0.0% | OK |
+| buscar_produtos | 50 req/s | 501 | 53 | 0.0% | OK |
+| buscar_produtos | 85 req/s | 851 | 2003 | 0.0% | VIOLADO |
+| buscar_produtos | 130 req/s | 1301 | 2003 | 0.0% | VIOLADO |
+| listar_pedidos | 8 req/s | 81 | 52 | 0.0% | OK |
+| listar_pedidos | 25 req/s | 250 | 52 | 0.0% | OK |
+| listar_pedidos | 50 req/s | 501 | 52 | 12.6% | VIOLADO |
+| listar_pedidos | 85 req/s | 851 | 52 | 29.7% | VIOLADO |
+| listar_pedidos | 130 req/s | 1301 | 52 | 74.3% | VIOLADO |
+| criar_pedido | 8 req/s | 41 | 52 | 0.0% | OK |
+| criar_pedido | 25 req/s | 126 | 52 | 88.1% | VIOLADO |
+| criar_pedido | 50 req/s | 250 | 52 | 86.0% | VIOLADO |
+| criar_pedido | 85 req/s | 426 | 52 | 88.7% | VIOLADO |
+| criar_pedido | 130 req/s | 651 | 52 | 89.7% | VIOLADO |
+
+### Problemas encontrados (4 endpoints)
+
+| Endpoint | Problema | Comportamento observado |
+|---|---|---|
+| `GET /products` | Latência que cresce em degraus | cerca de 200 ms a 50 req/s (dentro do SLO), 800 ms a 85 req/s e 2,5 s a 130 req/s |
+| `GET /search/products` | Latência que salta de repente | cerca de 53 ms até 50 req/s e 2 s a partir de 85 req/s |
+| `GET /orders` | Erros que crescem com a carga | 0% até 25 req/s, 12,6% a 50, 29,7% a 85 e 74,3% a 130 |
+| `POST /orders` | Erros que saltam de repente | 0% a 8 req/s e cerca de 86% a 90% a partir de 25 req/s |
+
+O controle `GET /products/:id` ficou em torno de 1 ms e sem erros em todos os níveis.
+
+### Causa
+
+A análise do código da API confirma que o comportamento é simulado de propósito em `src/utils/performance.js`, com base nas requisições recebidas no último segundo (somando todos os endpoints):
+
+| Endpoint | Perfil | Regra |
+|---|---|---|
+| `GET /products` | `gradual-latency` | até 30 req/s: 50 ms; até 60: 200 ms; até 100: 800 ms; acima: 2.500 ms |
+| `GET /search/products` | `abrupt-latency` | até 60 req/s: 50 ms; acima: 2.000 ms |
+| `GET /orders` | `gradual-errors` | chance de erro 503: 0% até 30 req/s; 15% até 60; 30% até 100; 80% acima |
+| `POST /orders` | `abrupt-errors` | chance de erro 503: 0% até 10 req/s; 90% acima |
